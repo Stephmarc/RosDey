@@ -1,1 +1,545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deyvi Store</title>
+  <meta name="description" content="Catálogo web de Deyvi para ventas directas por WhatsApp" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
 
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #fafafa;
+      color: #0a0a0a;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-neutral-50 text-neutral-900">
+
+  <div id="app" class="min-h-screen">
+    <header class="sticky top-0 z-40 border-b border-neutral-200 bg-white/80 backdrop-blur-xl">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+        <div>
+          <p class="text-[11px] font-medium uppercase tracking-[0.25em] text-neutral-500">Catálogo digital</p>
+          <h1 class="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Deyvi Store</h1>
+        </div>
+        <a
+          id="headerWhatsapp"
+          href="#"
+          target="_blank"
+          class="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600"
+        >
+          WhatsApp
+        </a>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
+      <section class="mb-8 grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
+        <div>
+          <p class="text-[11px] font-medium uppercase tracking-[0.25em] text-neutral-500">Ventas rápidas</p>
+          <h2 class="mt-2 max-w-3xl text-4xl font-semibold tracking-tight text-neutral-950 sm:text-5xl">
+            Elige tu producto, selecciona color y pide directo por WhatsApp
+          </h2>
+          <p class="mt-4 max-w-2xl text-sm leading-7 text-neutral-600 sm:text-base">
+            Un catálogo simple, moderno y pensado para vender más. Sin carrito, sin login, sin complicaciones.
+          </p>
+        </div>
+
+        <div class="rounded-[32px] border border-neutral-200 bg-white p-4 shadow-sm">
+          <div class="relative">
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Buscar por nombre o categoría..."
+              class="h-12 w-full rounded-2xl border border-neutral-200 bg-neutral-50 px-4 pr-4 text-sm outline-none transition placeholder:text-neutral-400 focus:border-neutral-400"
+            />
+          </div>
+          <p id="resultsCount" class="mt-3 text-sm text-neutral-500">0 productos</p>
+        </div>
+      </section>
+
+      <section>
+        <div id="productsGrid" class="grid grid-cols-2 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4"></div>
+
+        <div id="emptyState" class="hidden rounded-[28px] border border-dashed border-neutral-300 bg-white p-10 text-center">
+          <p class="text-lg font-semibold text-neutral-900">No encontramos resultados</p>
+          <p class="mt-2 text-sm text-neutral-500">Prueba con otro nombre o categoría.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="productModal" class="fixed inset-0 z-50 hidden">
+    <div id="modalBackdrop" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+
+    <div class="absolute bottom-0 left-0 right-0 z-10 mx-auto h-[94vh] w-full overflow-hidden rounded-t-[32px] bg-white sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[92vh] sm:w-[95%] sm:max-w-6xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[32px]">
+      <button
+        id="closeModalBtn"
+        class="absolute right-4 top-4 z-20 rounded-full bg-white/90 p-2 text-neutral-900 shadow-lg transition hover:scale-105"
+      >
+        ✕
+      </button>
+
+      <div class="grid h-full grid-cols-1 overflow-y-auto sm:grid-cols-2">
+        <div class="relative bg-neutral-100">
+          <div class="relative aspect-square w-full overflow-hidden sm:h-full sm:min-h-[640px]">
+            <img id="modalMainImage" src="" alt="" class="h-full w-full object-cover" />
+
+            <button
+              id="prevImageBtn"
+              class="absolute left-4 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/90 px-3 py-2 text-lg shadow-md transition hover:scale-105"
+            >
+              ‹
+            </button>
+
+            <button
+              id="nextImageBtn"
+              class="absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/90 px-3 py-2 text-lg shadow-md transition hover:scale-105"
+            >
+              ›
+            </button>
+          </div>
+
+          <div id="modalThumbs" class="no-scrollbar flex gap-3 overflow-x-auto px-4 pb-5 pt-4 sm:absolute sm:bottom-0 sm:left-0 sm:right-0 sm:bg-gradient-to-t sm:from-black/35 sm:to-transparent sm:px-6"></div>
+        </div>
+
+        <div class="flex flex-col p-5 sm:p-8 lg:p-10">
+          <span id="modalBadge" class="inline-flex w-fit rounded-full px-3 py-1 text-[11px] font-semibold"></span>
+
+          <p id="modalCategory" class="mt-4 text-[11px] font-medium uppercase tracking-[0.22em] text-neutral-500"></p>
+
+          <h3 id="modalName" class="mt-2 text-2xl font-semibold tracking-tight text-neutral-950 sm:text-4xl"></h3>
+
+          <p id="modalPrice" class="mt-3 text-2xl font-bold text-neutral-950 sm:text-3xl"></p>
+
+          <p id="modalDescription" class="mt-6 text-sm leading-7 text-neutral-600 sm:text-base"></p>
+
+          <div class="mt-8">
+            <p class="mb-3 text-sm font-semibold text-neutral-900">Selecciona color</p>
+            <div id="modalColors" class="flex flex-wrap gap-3"></div>
+          </div>
+
+          <div class="mt-8 rounded-[28px] border border-neutral-200 bg-neutral-50 p-5">
+            <h4 class="text-sm font-semibold text-neutral-950">Descripción técnica</h4>
+            <ul id="modalSpecs" class="mt-3 space-y-2 text-sm text-neutral-700"></ul>
+          </div>
+
+          <div class="mt-auto pt-8">
+            <a
+              id="modalWhatsappBtn"
+              href="#"
+              target="_blank"
+              class="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-6 py-4 text-base font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-600"
+            >
+              Pedir por WhatsApp
+            </a>
+            <p class="mt-3 text-center text-xs text-neutral-500">
+              Se abrirá WhatsApp con el producto, color y precio listos.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WHATSAPP_NUMBER = "51963217327";
+
+    const PRODUCTS = [
+      {
+        id: 1,
+        name: "iPhone 15 Pro Max",
+        category: "Smartphones",
+        price: 5499,
+        badge: "Top ventas",
+        badgeColor: "bg-black text-white",
+        shortDescription: "Potencia premium, cámara avanzada y diseño elegante.",
+        description: "El iPhone 15 Pro Max combina potencia extrema, excelente autonomía, fotografía profesional y un acabado premium.",
+        specs: [
+          "Pantalla Super Retina XDR",
+          "Chip A17 Pro",
+          "Cámara avanzada",
+          "Batería duradera",
+          "Titanio premium"
+        ],
+        colors: {
+          Negro: [
+            "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=80"
+          ],
+          Blanco: [
+            "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1583573636246-18cb2246697f?auto=format&fit=crop&w=1200&q=80"
+          ],
+          Azul: [
+            "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1585060544812-6b45742d762f?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1605236453806-6ff36851218e?auto=format&fit=crop&w=1200&q=80"
+          ]
+        }
+      },
+      {
+        id: 2,
+        name: "AirPods Pro",
+        category: "Audio",
+        price: 1099,
+        badge: "Oferta",
+        badgeColor: "bg-rose-500 text-white",
+        shortDescription: "Audio envolvente con cancelación de ruido.",
+        description: "Auriculares inalámbricos premium con sonido nítido, cancelación activa de ruido y gran comodidad.",
+        specs: [
+          "Cancelación de ruido",
+          "Modo transparencia",
+          "Estuche de carga",
+          "Conexión rápida",
+          "Audio premium"
+        ],
+        colors: {
+          Blanco: [
+            "https://images.unsplash.com/photo-1606741965326-cb990ae01bb2?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1588423771073-b8903fbb85b5?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1606220588913-b3aacb4d2f37?auto=format&fit=crop&w=1200&q=80"
+          ],
+          Negro: [
+            "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1484704849700-f032a568e944?auto=format&fit=crop&w=1200&q=80"
+          ]
+        }
+      },
+      {
+        id: 3,
+        name: "Apple Watch Ultra",
+        category: "Wearables",
+        price: 3299,
+        badge: "Premium",
+        badgeColor: "bg-amber-500 text-black",
+        shortDescription: "Elegancia, resistencia y alto rendimiento.",
+        description: "Reloj inteligente premium pensado para actividad, productividad y estilo.",
+        specs: [
+          "Pantalla brillante",
+          "Monitoreo de salud",
+          "Resistencia al agua",
+          "GPS integrado",
+          "Batería optimizada"
+        ],
+        colors: {
+          Negro: [
+            "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1579586337278-3f436f25d4d6?auto=format&fit=crop&w=1200&q=80"
+          ],
+          Plateado: [
+            "https://images.unsplash.com/photo-1434056886845-dac89ffe9b56?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1510017803434-a899398421b3?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1544117519-31a4b719223d?auto=format&fit=crop&w=1200&q=80"
+          ]
+        }
+      },
+      {
+        id: 4,
+        name: "MacBook Air",
+        category: "Laptops",
+        price: 5999,
+        badge: "Nuevo",
+        badgeColor: "bg-emerald-500 text-white",
+        shortDescription: "Liviana, rápida y perfecta para productividad.",
+        description: "Laptop premium para usuarios que buscan rendimiento, portabilidad y una experiencia visual limpia y elegante.",
+        specs: [
+          "Pantalla de alta nitidez",
+          "Diseño ultra delgado",
+          "Batería de larga duración",
+          "Rendimiento silencioso",
+          "Acabado premium"
+        ],
+        colors: {
+          Gris: [
+            "https://images.unsplash.com/photo-1517336714739-489689fd1ca8?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1484788984921-03950022c9ef?auto=format&fit=crop&w=1200&q=80"
+          ],
+          Plateado: [
+            "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1511385348-a52b4a160dc2?auto=format&fit=crop&w=1200&q=80"
+          ]
+        }
+      }
+    ];
+
+    const COLOR_STYLES = {
+      Negro: "background:#171717;",
+      Blanco: "background:#ffffff; border:1px solid #d4d4d4;",
+      Azul: "background:#3b82f6;",
+      Rojo: "background:#ef4444;",
+      Plateado: "background:linear-gradient(135deg,#e5e5e5,#a3a3a3);",
+      Gris: "background:#9ca3af;"
+    };
+
+    let filteredProducts = [...PRODUCTS];
+    let currentProduct = null;
+    let currentColor = null;
+    let currentImageIndex = 0;
+
+    const productsGrid = document.getElementById("productsGrid");
+    const emptyState = document.getElementById("emptyState");
+    const searchInput = document.getElementById("searchInput");
+    const resultsCount = document.getElementById("resultsCount");
+    const productModal = document.getElementById("productModal");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const headerWhatsapp = document.getElementById("headerWhatsapp");
+
+    const modalMainImage = document.getElementById("modalMainImage");
+    const modalThumbs = document.getElementById("modalThumbs");
+    const modalBadge = document.getElementById("modalBadge");
+    const modalCategory = document.getElementById("modalCategory");
+    const modalName = document.getElementById("modalName");
+    const modalPrice = document.getElementById("modalPrice");
+    const modalDescription = document.getElementById("modalDescription");
+    const modalColors = document.getElementById("modalColors");
+    const modalSpecs = document.getElementById("modalSpecs");
+    const modalWhatsappBtn = document.getElementById("modalWhatsappBtn");
+    const prevImageBtn = document.getElementById("prevImageBtn");
+    const nextImageBtn = document.getElementById("nextImageBtn");
+
+    function formatPrice(value) {
+      return new Intl.NumberFormat("es-PE", {
+        style: "currency",
+        currency: "PEN",
+        maximumFractionDigits: 0
+      }).format(value);
+    }
+
+    function getWhatsappUrl(productName, selectedColor, price) {
+      const text = `Hola Deyvi, me interesa el ${productName} en color ${selectedColor}. El precio es ${formatPrice(price)}. ¿Está disponible?`;
+      return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+    }
+
+    function createColorDot(color) {
+      return `<span class="h-4 w-4 rounded-full" style="${COLOR_STYLES[color] || "background:#d4d4d4;"}"></span>`;
+    }
+
+    function renderProducts() {
+      resultsCount.textContent = `${filteredProducts.length} producto${filteredProducts.length !== 1 ? "s" : ""}`;
+
+      if (!filteredProducts.length) {
+        productsGrid.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+
+      productsGrid.innerHTML = filteredProducts.map(product => {
+        const firstColor = Object.keys(product.colors)[0];
+        const cover = product.colors[firstColor][0];
+        const colorDots = Object.keys(product.colors).slice(0, 3).map(color => createColorDot(color)).join("");
+
+        return `
+          <button
+            class="group overflow-hidden rounded-[28px] border border-neutral-200 bg-white text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
+            onclick="openProductModal(${product.id})"
+          >
+            <div class="relative aspect-[4/5] overflow-hidden bg-neutral-100">
+              <img
+                src="${cover}"
+                alt="${product.name}"
+                class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              />
+              <div class="absolute left-3 top-3">
+                <span class="rounded-full px-3 py-1 text-[11px] font-semibold ${product.badgeColor}">
+                  ${product.badge}
+                </span>
+              </div>
+            </div>
+
+            <div class="space-y-3 p-4 sm:p-5">
+              <div>
+                <p class="text-[11px] font-medium uppercase tracking-[0.22em] text-neutral-500">
+                  ${product.category}
+                </p>
+                <h3 class="mt-1 line-clamp-1 text-sm font-semibold text-neutral-950 sm:text-lg">
+                  ${product.name}
+                </h3>
+                <p class="mt-1 line-clamp-2 text-xs text-neutral-600 sm:text-sm">
+                  ${product.shortDescription}
+                </p>
+              </div>
+
+              <div class="flex items-center justify-between gap-3">
+                <p class="text-base font-bold tracking-tight text-neutral-950 sm:text-xl">
+                  ${formatPrice(product.price)}
+                </p>
+                <div class="flex items-center gap-1.5">
+                  ${colorDots}
+                </div>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderModal() {
+      if (!currentProduct) return;
+
+      const images = currentProduct.colors[currentColor] || [];
+
+      modalBadge.className = `inline-flex w-fit rounded-full px-3 py-1 text-[11px] font-semibold ${currentProduct.badgeColor}`;
+      modalBadge.textContent = currentProduct.badge;
+      modalCategory.textContent = currentProduct.category;
+      modalName.textContent = currentProduct.name;
+      modalPrice.textContent = formatPrice(currentProduct.price);
+      modalDescription.textContent = currentProduct.description;
+
+      modalMainImage.src = images[currentImageIndex];
+      modalMainImage.alt = `${currentProduct.name} ${currentColor}`;
+
+      modalSpecs.innerHTML = currentProduct.specs.map(spec => `
+        <li class="flex items-start gap-2">
+          <span class="mt-2 h-1.5 w-1.5 rounded-full bg-neutral-900"></span>
+          <span>${spec}</span>
+        </li>
+      `).join("");
+
+      const colorNames = Object.keys(currentProduct.colors);
+
+      modalColors.innerHTML = colorNames.map(color => {
+        const active = color === currentColor;
+        return `
+          <button
+            onclick="selectColor('${color}')"
+            class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition ${
+              active
+                ? "border-neutral-900 bg-neutral-900 text-white"
+                : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-500"
+            }"
+          >
+            <span class="h-4 w-4 rounded-full" style="${COLOR_STYLES[color] || "background:#d4d4d4;"}"></span>
+            ${color}
+            ${active ? "<span>✓</span>" : ""}
+          </button>
+        `;
+      }).join("");
+
+      modalThumbs.innerHTML = images.map((image, index) => `
+        <button
+          onclick="selectImage(${index})"
+          class="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-2 ${currentImageIndex === index ? "border-white shadow-xl" : "border-transparent opacity-80"}"
+        >
+          <img src="${image}" alt="miniatura ${index + 1}" class="h-full w-full object-cover" />
+        </button>
+      `).join("");
+
+      modalWhatsappBtn.href = getWhatsappUrl(currentProduct.name, currentColor, currentProduct.price);
+
+      if (images.length > 1) {
+        prevImageBtn.classList.remove("hidden");
+        nextImageBtn.classList.remove("hidden");
+      } else {
+        prevImageBtn.classList.add("hidden");
+        nextImageBtn.classList.add("hidden");
+      }
+    }
+
+    function openProductModal(productId) {
+      const product = PRODUCTS.find(item => item.id === productId);
+      if (!product) return;
+
+      currentProduct = product;
+      currentColor = Object.keys(product.colors)[0];
+      currentImageIndex = 0;
+
+      renderModal();
+      productModal.classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeProductModal() {
+      productModal.classList.add("hidden");
+      document.body.style.overflow = "auto";
+    }
+
+    function selectColor(color) {
+      currentColor = color;
+      currentImageIndex = 0;
+      renderModal();
+    }
+
+    function selectImage(index) {
+      currentImageIndex = index;
+      renderModal();
+    }
+
+    function nextImage() {
+      const images = currentProduct.colors[currentColor] || [];
+      currentImageIndex = (currentImageIndex + 1) % images.length;
+      renderModal();
+    }
+
+    function prevImage() {
+      const images = currentProduct.colors[currentColor] || [];
+      currentImageIndex = (currentImageIndex - 1 + images.length) % images.length;
+      renderModal();
+    }
+
+    function filterProducts(query) {
+      const value = query.trim().toLowerCase();
+
+      if (!value) {
+        filteredProducts = [...PRODUCTS];
+      } else {
+        filteredProducts = PRODUCTS.filter(product =>
+          product.name.toLowerCase().includes(value) ||
+          product.category.toLowerCase().includes(value)
+        );
+      }
+
+      renderProducts();
+    }
+
+    searchInput.addEventListener("input", (e) => {
+      filterProducts(e.target.value);
+    });
+
+    modalBackdrop.addEventListener("click", closeProductModal);
+    closeModalBtn.addEventListener("click", closeProductModal);
+    nextImageBtn.addEventListener("click", nextImage);
+    prevImageBtn.addEventListener("click", prevImage);
+
+    document.addEventListener("keydown", (e) => {
+      if (productModal.classList.contains("hidden")) return;
+
+      if (e.key === "Escape") closeProductModal();
+      if (e.key === "ArrowRight") nextImage();
+      if (e.key === "ArrowLeft") prevImage();
+    });
+
+    headerWhatsapp.href = `https://wa.me/${963217327}`;
+
+    renderProducts();
+
+    window.openProductModal = openProductModal;
+    window.selectColor = selectColor;
+    window.selectImage = selectImage;
+  </script>
+</body>
+</html>
